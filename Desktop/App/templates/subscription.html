@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Subscription | PromptedAI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body>
+    <main class="page auth-page"><section class="panel auth-card">
+      <p class="eyebrow">Account billing</p><h1 class="admin-title">Subscription</h1>
+      <p class="admin-copy">Manage your plan and billing status.</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}{% for category, message in messages %}<p class="flash {{ category }}" role="status">{{ message }}</p>{% endfor %}{% endif %}{% endwith %}
+      {% set is_premium = current_user().subscription_plan|lower == 'premium' and current_user().subscription_status|lower in ['active', 'trialing'] %}
+      <section class="plan-card" aria-labelledby="plan-title">
+        <div class="plan-heading"><div><p class="eyebrow">Current plan</p><h2 id="plan-title">{{ current_user().subscription_plan|title }}</h2></div><span class="plan-status">{{ current_user().subscription_status|title }}</span></div>
+        {% if not is_premium %}
+          <p class="plan-price">$0 <span>/ month</span></p>
+          <p class="admin-copy">Your free plan includes one AI tool suggestion. You have used {{ request_count }} of 1.</p>
+        {% else %}
+          <p class="plan-price">$5 <span>/ month</span></p>
+          <p class="admin-copy">Premium is active. You have unlimited Feed posts and projects, up to 100 prompts per project, unlimited comments, and unlimited AI tool suggestions.</p>
+        {% endif %}
+      </section>
+      <section class="billing-note">
+        <h2>Premium · $5 USD/month</h2>
+        <p>Premium includes unlimited Feed posts and projects, up to 100 prompts per project, unlimited comments, and unlimited AI tool suggestions. Payments are securely handled by Stripe. You can manage or cancel your subscription from the billing portal.</p>
+        {% if is_premium and has_stripe_customer %}
+          <div class="billing-actions">
+            <form method="post" action="{{ url_for('stripe_portal') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="button submit" type="submit">Manage billing</button>
+            </form>
+            {% if has_stripe_subscription %}
+              <form method="post" action="{{ url_for('stripe_cancel_membership') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="cancel-membership-button" type="submit">Cancel membership</button>
+              </form>
+            {% endif %}
+          </div>
+        {% elif not is_premium and billing_ready %}
+          <form method="post" action="{{ url_for('stripe_checkout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="button submit" type="submit">Get Premium · $5/month</button>
+          </form>
+          <form method="post" action="{{ url_for('stripe_refresh_subscription') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="billing-refresh-button" type="submit">Already paid? Refresh Premium status</button>
+          </form>
+        {% elif not billing_ready %}
+          <p class="admin-copy">Premium checkout is not configured yet. The Stripe product, keys, and webhook need to be configured before users can subscribe.</p>
+        {% endif %}
+      </section>
+      <a class="back-link" href="{{ url_for('account') }}">← Back to account</a>
+    </section></main>
+  </body>
+</html>

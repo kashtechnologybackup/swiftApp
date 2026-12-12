@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Help chat | PromptedAI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v=4) }}">
+  </head>
+  <body>
+    <main class="page auth-page">
+      <section class="panel auth-card help-card">
+        <a class="button account-home-link" href="{{ url_for('home') }}">← Back to PromptedAI</a>
+        <p class="eyebrow">PromptedAI support</p>
+        <h1 class="admin-title">Help chat</h1>
+        <p class="admin-copy">Ask about finding tools, your account, comments, or subscriptions. Your conversation is saved and visible to the site administrator. When AI is configured, recent messages are also sent to OpenAI to generate replies.</p>
+
+        <div class="help-transcript" aria-live="polite">
+          {% if not messages %}
+            <p class="help-empty">Hi {{ current_user().username }}! What can I help you with?</p>
+          {% endif %}
+          {% for message in messages %}
+            <article class="help-message {{ message.sender }}">
+              <strong>{{ 'You' if message.sender == 'user' else 'AI support' }}</strong>
+              <p>{{ message.body }}</p>
+              <time>{{ message.created_at[:16] }}</time>
+            </article>
+          {% endfor %}
+        </div>
+
+        <form class="help-form" method="post" action="{{ url_for('help_chat') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label for="help-body">Your message</label>
+          <textarea id="help-body" name="body" maxlength="4000" rows="4" placeholder="How can we help? Please don’t include passwords or payment details." required></textarea>
+          <button class="button submit" type="submit">Send message <span aria-hidden="true">→</span></button>
+        </form>
+      </section>
+    </main>
+    {% include '_premium_offer.html' %}
+  </body>
+</html>
